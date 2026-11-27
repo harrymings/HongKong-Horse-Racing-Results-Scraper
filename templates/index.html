@@ -66,10 +66,10 @@
       th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
       .exports-table { table-layout: fixed; min-width: 900px; }
       .exports-table .select-col { width: 48px; text-align: center; }
-      .exports-table th:nth-child(2) { width: auto; }
-      .exports-table th:nth-child(3) { width: 80px; }
-      .exports-table th:nth-child(4) { width: 170px; }
-      .exports-table th:nth-child(5) { width: 220px; }
+      .exports-table > thead > tr > th:nth-child(2) { width: auto; }
+      .exports-table > thead > tr > th:nth-child(3) { width: 80px; }
+      .exports-table > thead > tr > th:nth-child(4) { width: 170px; }
+      .exports-table > thead > tr > th:nth-child(5) { width: 220px; }
       .export-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
       .export-toolbar .button { min-height: 36px; padding: 7px 12px; }
       .toolbar-hint { color: var(--muted); font-size: 12px; }
@@ -294,7 +294,7 @@
             const table = document.createElement('table');
             const head = document.createElement('thead');
             const headerRow = document.createElement('tr');
-            const labels = { RaceTimeWeatherStatus: 'Race-time status', ScheduledStartAtHKT: 'Scheduled start (HKT)', RaceTimeTempC: 'Race-time temp (°C)', RaceTimeHumidityPct: 'Race-time humidity (%)', RaceTimeWindSpeedKph: 'Race-time wind (km/h)', VenueWeatherStation: 'Racecourse station', VenueMaxTempC: 'Venue max (°C)', VenueMinTempC: 'Venue min (°C)', VenueMeanTempC: 'Venue mean (°C)', VenueWeatherStatus: 'Venue weather', WeatherMeanTempC: 'HKO mean temp (°C)', WeatherRainfallMm: 'HKO rain (mm)', WeatherMeanCloudPct: 'HKO cloud cover (%)', WeatherStatus: 'HKO weather status', FinalWinOdds: 'Final odds' };
+            const labels = { MeetDate: 'Meeting date', RaceCourse: 'Course', RaceNumber: 'Race', HorseName: 'Horse', FinishTime: 'Finish time', HorseNo: 'Horse no.', JockeyName: 'Jockey', TrainerName: 'Trainer', TrackType: 'Track type', RailPosition: 'Rail position', RaceTimeWeatherStatus: 'Race-time status', ScheduledStartAtHKT: 'Scheduled start (HKT)', RaceTimeTempC: 'Race-time temp (°C)', RaceTimeHumidityPct: 'Race-time humidity (%)', RaceTimeWindSpeedKph: 'Race-time wind (km/h)', VenueWeatherStation: 'Racecourse station', VenueMaxTempC: 'Venue max (°C)', VenueMinTempC: 'Venue min (°C)', VenueMeanTempC: 'Venue mean (°C)', VenueWeatherStatus: 'Venue weather', WeatherMeanTempC: 'HKO mean temp (°C)', WeatherRainfallMm: 'HKO rain (mm)', WeatherMeanCloudPct: 'HKO cloud cover (%)', WeatherStatus: 'HKO weather status', FinalWinOdds: 'Final odds' };
             for (const column of data.columns) {
               const cell = document.createElement('th');
               cell.textContent = labels[column] || column;
@@ -315,16 +315,24 @@
             table.append(body);
             const summary = document.createElement('p');
             summary.className = 'preview-summary';
-            const first = data.rows.find(r => r.VenueMaxTempC != null) || data.rows.find(r => r.WeatherMeanTempC != null);
-            if (first && first.VenueMaxTempC != null) {
-              const mean = first.VenueMeanTempC != null ? ` / ${first.VenueMeanTempC}°C mean` : '';
-              summary.textContent = `${first.MeetDate} · ${first.VenueWeatherStation} racecourse station (daily): ${first.VenueMaxTempC}°C max / ${first.VenueMinTempC}°C min${mean}`;
-            } else if (first && first.WeatherMeanTempC != null) {
-              summary.textContent = `${first.MeetDate} · HKO daily: ${first.WeatherMeanTempC} °C mean · ${first.WeatherRainfallMm ?? 'n/a'} mm rain · ${first.WeatherMeanCloudPct ?? 'n/a'}% mean cloud cover`;
-            } else {
-              summary.textContent = 'No racecourse-station or HKO daily weather for the first previewed race.';
+            const count = data.rows.length;
+            summary.textContent = data.has_more ? `First ${count} rows · download the CSV for all rows` : `${count} ${count === 1 ? 'row' : 'rows'}`;
+            const first = data.rows[0];
+            if (first) {
+              const readings = [['VenueMaxTempC', 'max'], ['VenueMinTempC', 'min'], ['VenueMeanTempC', 'mean']]
+                .filter(([key]) => first[key] != null)
+                .map(([key, label]) => `${first[key]}°C ${label}`);
+              if (readings.length) {
+                summary.textContent += ` · First row daily weather · ${first.VenueWeatherStation || first.RaceCourse || 'Racecourse'} · ${readings.join(' / ')}`;
+              } else if (first.WeatherMeanTempC != null) {
+                const hko = [`${first.WeatherMeanTempC}°C mean`];
+                if (first.WeatherRainfallMm != null) hko.push(`${first.WeatherRainfallMm} mm rain`);
+                if (first.WeatherMeanCloudPct != null) hko.push(`${first.WeatherMeanCloudPct}% cloud cover`);
+                summary.textContent += ` · First row HKO daily weather · ${hko.join(' / ')}`;
+              }
             }
-            panel.replaceChildren(summary, table);
+            panel.replaceChildren(summary);
+            if (count) panel.append(table);
             panel.dataset.loaded = 'true';
           } catch (error) {
             panel.textContent = `Preview unavailable: ${error.message}`;

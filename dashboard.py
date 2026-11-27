@@ -22,7 +22,14 @@ BASE_URL_TEMPLATE = DEFAULT_BASE_URL + "?racedate={date}"
 OUTPUT_DIR = Path(__file__).parent / "output"
 OUTPUT_DIR.mkdir(exist_ok=True)
 COURSES = {"ST": "Sha Tin", "HV": "Happy Valley"}
-PREVIEW_COLUMNS = ["RaceTimeWeatherStatus", "ScheduledStartAtHKT", "RaceTimeTempC", "RaceTimeHumidityPct", "RaceTimeWindSpeedKph", "MeetDate", "RaceCourse", "RaceNumber", "HorseName", "Placing", "FinalWinOdds", "VenueWeatherStation", "VenueMaxTempC", "VenueMinTempC", "VenueMeanTempC", "WeatherMeanTempC", "WeatherRainfallMm", "WeatherMeanCloudPct", "HorseNo", "JockeyName", "TrainerName", "Draw", "FinishTime", "TrackType", "RailPosition", "VenueWeatherStatus", "WeatherStatus"]
+PREVIEW_COLUMNS = [
+    "MeetDate", "RaceCourse", "RaceNumber", "HorseName", "Placing", "FinishTime",
+    "FinalWinOdds", "HorseNo", "JockeyName", "TrainerName", "Draw", "TrackType", "RailPosition",
+    "RaceTimeWeatherStatus", "ScheduledStartAtHKT", "RaceTimeTempC", "RaceTimeHumidityPct",
+    "RaceTimeWindSpeedKph", "VenueWeatherStation", "VenueMaxTempC", "VenueMinTempC",
+    "VenueMeanTempC", "WeatherMeanTempC", "WeatherRainfallMm", "WeatherMeanCloudPct",
+    "VenueWeatherStatus", "WeatherStatus",
+]
 HKO_DAILY_ARCHIVE = "https://www.hko.gov.hk/cis/dailyExtract/dailyExtract_{year}{month:02d}.xml"
 HKO_OPEN_DATA = "https://data.weather.gov.hk/weatherAPI/opendata/opendata.php"
 # Stations located AT the racecourses (HKO Open Data API station codes).
@@ -498,10 +505,19 @@ def preview_data():
     file_path = OUTPUT_DIR / fname
     if not fname or not fname.endswith('.csv') or not file_path.is_file() or file_path.parent != OUTPUT_DIR:
         return jsonify({'error': 'CSV file not found'}), 404
-    df = pd.read_csv(file_path, nrows=50, usecols=lambda column: column in PREVIEW_COLUMNS)
-    df = df[[column for column in PREVIEW_COLUMNS if column in df.columns]]
-    records = json.loads(df.astype(object).where(pd.notna(df), None).to_json(orient='records'))
-    return jsonify({'filename': fname, 'columns': list(df.columns), 'rows': records, 'limit': 50})
+    limit = 50
+    try:
+        df = pd.read_csv(file_path, nrows=limit + 1, usecols=lambda column: column in PREVIEW_COLUMNS)
+    except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError):
+        return jsonify({'error': 'Could not read the export as a CSV file'}), 422
+    columns = [column for column in PREVIEW_COLUMNS if column in df.columns]
+    if not columns:
+        return jsonify({'error': 'No recognized race-result columns in this CSV'}), 422
+    preview = df.loc[:, columns].head(limit)
+    records = json.loads(preview.to_json(orient='records'))
+    return jsonify({'filename': fname, 'columns': columns, 'rows': records,
+                    'limit': limit, 'has_more': len(df) > limit})
+
 
 
 @app.route('/delete_files', methods=['POST'])

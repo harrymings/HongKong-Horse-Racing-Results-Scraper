@@ -16,13 +16,17 @@ explicitly marked, including a replacement without a published horse number.
 Collection coverage refers to the official linked pages, not an independent
 race-card audit.
 
-![Desktop saved exports and preview of the scraped records](docs/dashboard_timed_weather_preview.jpg)
+### Preview a saved CSV
 
-The table keeps readable column widths and scrolls horizontally on small screens.
-The screenshots were recaptured in desktop Chrome on 2026-11-17 and show the
-actual completed job and refreshed race-time weather preview. `PARTIAL` is the
-weather-field status because historical rainfall is unavailable; it is separate
-from the successful 11/11 race-page collection. Daily weather remains separate.
+Open **Saved exports** and select **Preview** beside a CSV. The preview shows up
+to 50 rows with the race, horse, placing, finish time and final odds first.
+Scroll right for race-time and daily weather. For larger exports, select
+**Download** to get every row.
+
+![Saved exports preview showing winners, finish times and final odds from the Sha Tin sample](docs/dashboard-results-preview.png)
+
+The screenshot shows the ten-winner sample from the 14 November 2026 Sha Tin
+meeting. Race 6 was abandoned, so the sample goes directly from race 5 to race 7.
 
 [Download a sample CSV](docs/samples/hkjc_st_2026-11-14_winners_sample.csv)
 ([raw download](https://raw.githubusercontent.com/harrymings/HongKong-Horse-Racing-Results-Scraper/main/docs/samples/hkjc_st_2026-11-14_winners_sample.csv)):
